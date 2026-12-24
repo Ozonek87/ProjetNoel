@@ -45,16 +45,25 @@ button{position:relative}button::after{content:'';position:absolute;left:10px;ri
 /* ===== À REMPLACER : tout ce qui est marqué EXEMPLE ===== */
 const FAMILLE="Martin";
 const MEMBRES=[ // prénom, souhait, anecdote, couleur, photo (à mettre à côté du fichier)
-["Mamie","un week-end à la mer","cache toujours les chocolats","#b89468","mamie.jpg"],
-["Papi","des pantoufles neuves","s’endort avant la bûche","#8e4b43","papi.jpg"],
+["Mamie","du chocolat","cache toujours les chocolats","#b89468","mamie.jpg"],
+["Papi","encore plus de savoir","adore les voitures","#8e4b43","papi.jpg"],
 ["Maman","une journée de calme","chante faux, mais très fort","#6c8068","maman.jpg"],
-["Papa","une perceuse","dit « 5 minutes » depuis une heure","#566f86","papa.jpg"],
-["Léa","un vélo","secoue tous les paquets","#74627f","lea.jpg"],
-["Filou","une saucisse","a déjà mangé une guirlande","#9c6640","filou.jpg"]];
+["Papa","un PR à son prochain marathon","dit « ne finis jamais ses phrases","#566f86","papa.jpg"],
+["Lina","vivre sans son frère le beau gosse","veut toujours avoir raison","#74627f","lea.jpg"],
+["Aspen","une saucisse","a déjà mangé une boule (non maman) ","#9c6640","filou.jpg"]];
 const DEFIS=["Imite le Père Noël","Raconte ton pire cadeau","Chante un refrain de Noël","Mime un renne enrhumé","Chante avec la personne à ta droite"];
 const PERSO={ police:'Caveat', textures:{pierre:'',parquet:'',porte:'',enduit:''}, musique:'musique.mp3', accueil:'Joyeux Noël, famille ',
 arche:'La maison du Père Noé', enseigne:'Chez Père Noé',
 motsPereNoel:['Ho ho ho ! Entre, tu vas attraper froid.','Alors, as-tu été sage cette année ?','Mes lutins ont presque fini les paquets.','Prends un chocolat chaud avant de repartir.']};
+
+const PHOTOS_CADRES = {
+  mamie: "Mamie 1.jpg",     "mamie-2": "mamie-2.jpg", "mamie-3": "mamie-3.jpg",
+  papi: "Papi 1.jpg",       "papi-2": "papi-2.jpg",   "papi-3": "papi-3.jpg",
+  maman: "Maman 1.jpg",     "maman-2": "maman-2.jpg", "maman-3": "maman-3.jpg",
+  papa: "Papa 1.jpg",       "papa-2": "papa-2.jpg",   "papa-3": "papa-3.jpg",
+  lina: "Lina 1.jpg",       "lina-2": "lina-2.jpg",   "lina-3": "lina-3.jpg",
+  aspen: "Aspen 1.jpg",     "aspen-2": "aspen-2.jpg", "aspen-3": "aspen-3.jpg"
+};
 /* ======================================================== */
 if(typeof THREE==='undefined'){document.body.textContent='La 3D n’a pas pu se charger. Vérifie ta connexion puis recharge la page.';throw new Error('three.js absent')}
 const T=THREE,R=Math.random,$=i=>document.getElementById(i);
@@ -267,7 +276,7 @@ function peindre(src,suite){const im=new Image();im.onload=()=>{const c=document
 function charger(f){const cle=f.cle;let v;try{v=localStorage.getItem('cadre:'+cle)}catch{}f.m.map=f.def;f.m.needsUpdate=true;peindre(v||cle+'.jpg',c=>{if(f.cle!==cle)return;f.m.map=new T.CanvasTexture(c);f.m.needsUpdate=true})}
 function cadre(p,x,y,z,ry,cle,w,h){const g=groupe(x,y,z,p);g.rotation.y=ry;box(w+.14,h+.14,.06,dore,0,0,0,g);const c=document.createElement('canvas');c.width=512;c.height=384;const d=c.getContext('2d');d.fillStyle='#fff6e0';d.fillRect(0,0,512,384);d.lineWidth=7;d.lineCap='round';
 const trace=(col,pts)=>{d.strokeStyle=col;d.beginPath();for(const[a,b]of pts)d.lineTo(a+R()*7,b+R()*7);d.stroke()};trace('#27915a',[[256,60],[190,145],[225,142],[160,230],[215,225],[140,300],[372,300],[300,225],[350,230],[288,143],[322,145],[256,60]]);trace('#8a5a2e',[[240,300],[240,332],[275,332],[275,300]]);trace('#f0a81c',[[256,25],[272,62],[234,40],[280,38],[242,62],[256,25]]);
-d.fillStyle='#8c2f24';d.font='italic 34px Georgia';d.textAlign='center';d.fillText('Touche pour ta photo',256,368);const def=new T.CanvasTexture(c),m=new T.MeshBasicMaterial({map:def});mesh(new T.PlaneGeometry(w,h),m,0,0,.04,g);const o={m,def,cle};agir(g,()=>{actif=o;$('fichier').click()});charger(o);return o}
+d.fillStyle='#8c2f24';d.font='italic 34px Georgia';d.textAlign='center';d.fillText('Touche pour ta photo',256,368);const def=new T.CanvasTexture(c),m=new T.MeshBasicMaterial({map:def});mesh(new T.PlaneGeometry(w,h),m,0,0,.04,g);const o={m,def,cle};charger(o);return o}
 $('fichier').onchange=e=>{const fi=e.target.files[0],o=actif;e.target.value='';if(!fi||!o)return;const u=URL.createObjectURL(fi);peindre(u,(c,data)=>{o.m.map=new T.CanvasTexture(c);o.m.needsUpdate=true;try{localStorage.setItem('cadre:'+o.cle,data)}catch{alert('Plus de place pour garder la photo.')}URL.revokeObjectURL(u)})};
 function voyage(x,y,z,a,dedans){$('noir').style.opacity=1;setTimeout(()=>{cam.position.set(x,y,z);yaw=a;pitch=0;ambiance(dedans);cine=null;document.body.classList.remove('cine');cible=null;occupe=false;if(dedans)z>20?filmer([[200,1.8,44],[199.4,1.72,43.4],[200,1.7,43]],[[196.6,1.3,37],[200,1.3,36],[200,1.5,37]],3.4,null,true):filmer([[200,1.85,5],[200.8,1.75,3.9],[200,1.7,3.2]],[[206,1,0],[200,1.9,-4],[200,1.8,-4]],4.6,null,true);portes.forEach(p=>p.userData.but=0);porteLum.userData.but=0;$('noir').style.opacity=0},800)}
 const TEINTES=['#8f1d2c','#b8903f','#1f5a44','#2a4670'],guirl=CHAUD.map(c=>[lum(c),c]),sauts=[],cadres=[];let infos='',maison=0;
