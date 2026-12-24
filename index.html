@@ -534,6 +534,86 @@ const caches=clics.filter(g=>[[-19,5],[20,-3],[6.5,-20],[-9,-16],[11,17]].some((
 const flaneurs=[0,1].map(i=>{const g=groupe(i?-7:7,0,0);return{r:lutinR(g,i),E:{cap:0,v:0,i:i?2:0,pause:0,face:0}}}),ronde=[[7,0],[0,7],[-7,0],[0,-7]];
 function peuple(dt){if(cam.position.x>150)return;caches.forEach(r=>{animer(r,dt);regarder(r,dt,0)});flaneurs.forEach(({r,E})=>{promener(E,r,dt,ronde,.8,true);animer(r,dt,E.pres?[null,[-.15,0,2.2,0,.7+Math.sin(temps2*7)*.4]]:null);regarder(r,dt,0)})}
 document.addEventListener('touchstart',()=>$('joy').style.display='block',{once:true});
+(()=>{
+const retour=x=>x<=0?0:x>=1?1:1+2.1*(x-1)**3+1.1*(x-1)**2;
+/* 1. Chaque porte montre SA maison */
+for(const g of murs)g.children.forEach(o=>{if(o.material===salon)o.material=g.userData.vue=salon.clone()});
+visiter=(g,html)=>{if(occupe)return;occupe=true;lacher();document.body.classList.add('cine');
+const i=Math.max(0,murs.indexOf(g)),photo=MEMBRES[i][4],P=u=>g.localToWorld(new T.Vector3(...u)),va=z=>{const q=P([0,0,z]);cible={x:q.x,z:q.z,a:g.rotation.y}};
+titre('Chez '+MEMBRES[i][0]);amenager(i,html.replace(`src="${photo}"`,`src="${PHOTOS_CADRES[photo.replace(/\.\w+$/,'')]||photo}"`));va(5.6);
+setTimeout(()=>{ambiance(true);vivant();vue(g.userData.vue,[200,1.6,43.6],[199.2,1,36]);ambiance(false)},650);
+setTimeout(()=>{g.userData.piv.userData.but=-1.85;porteLum.position.copy(P([0,1.7,3.7]));porteLum.userData.but=1.8},850);
+setTimeout(()=>{gerbe(P([0,2.3,3.1]));va(3.5)},2300);
+setTimeout(()=>voyage(200,1.7,43,0,true),3300)};
+/* 2. Portes : poignée, entrebâillement, puis grand battant */
+const anime0=anime;anime=dt=>{anime0(dt);for(const p of portes){const u=p.userData;if(u.but){u.cap=u.but;u.a=(u.a||0)+dt}else u.a=Math.max(0,Math.min(u.a||0,2.2)-dt*1.5);const a=u.a;p.rotation.y=(u.cap||0)*(.13*doux((a-.35)/.35)+.87*retour((a-.95)/1.2));if(u.h)u.h.rotation.z=.75*doux(a*3.5)*(1-doux((a-.9)*2.5))}};
+const noe0=noe;noe=dt=>{noe0(dt);if(entree>=0){pivC.rotation.y=-1.9*(.1*doux((entree-1)/.35)+.9*retour((entree-1.55)/1.5));poignee.rotation.z=.75*doux((entree-.6)*3.5)*(1-doux((entree-1.6)*2))}};
+/* 3. Vitres avec une pièce en profondeur, reflets et givre */
+const vitrage=n=>new T.ShaderMaterial({uniforms:{t:temps,n:{value:n}},vertexShader:'varying vec2 u;varying vec3 p,q;void main(){u=uv;vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;q=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}',fragmentShader:`uniform float t,n;varying vec2 u;varying vec3 p,q;
+float h(vec2 a){return fract(sin(dot(a,vec2(12.9,78.2)))*43758.5);}
+void main(){vec3 v=normalize(p-cameraPosition),N=normalize(q),B=normalize(cross(vec3(0.,1.,0.),N)+vec3(.0001));
+vec3 o=vec3(u*2.-1.,-1.),d=vec3(dot(v,B),v.y,max(.05,-dot(v,N))*1.4),k=(sign(d)-o)/d;float m=min(k.x,min(k.y,k.z));vec3 x=o+d*m,c;
+if(n>.5){vec2 s=(u-.5)*2.+v.xy*.6;c=mix(vec3(.2,.26,.5),vec3(.03,.06,.18),s.y*.5+.5);if(s.y<-.45+.25*abs(fract(s.x*2.)-.5))c=vec3(.05,.12,.14);vec2 f=vec2(s.x*14.,s.y*14.+t*1.6);c+=step(.95,h(floor(f)))*smoothstep(.3,0.,length(fract(f)-.5));}
+else{if(m==k.z){c=vec3(.66,.4,.23)*(.9+.1*step(.5,fract(x.x*4.)));float a=x.y+.85,w=(1.2-a)*.32+.03*sin(a*22.);if(a>0.&&a<1.2&&abs(x.x-.35)<w){c=vec3(.07,.3,.17);vec2 g=floor(x.xy*11.);c+=step(.85,h(g))*vec3(1.,.7,.25)*(.7+.3*sin(t*3.+g.x+g.y));}if(abs(x.x+.45)<.24&&x.y<-.4){c=vec3(.3,.13,.08);if(abs(x.x+.45)<.14&&x.y<-.6)c=vec3(1.,.5,.1)*(.8+.2*sin(t*9.+x.x*30.));}}
+else if(m==k.y)c=d.y<0.?vec3(.36,.2,.1):vec3(.85,.66,.45);else c=vec3(.56,.29,.18);c*=1.2-.18*length(x.xy);}
+float f=pow(1.-abs(dot(v,N)),3.);c=mix(c,vec3(.55,.66,.92),.07+.5*f);c+=vec3(.1)*smoothstep(.05,0.,abs(u.x+u.y-1.3));
+c=mix(c,vec3(.95,.97,1.),.8*step(u.y,.45)*smoothstep(.85,1.35,length(u*2.-1.)+.14*h(floor(u*45.))));
+float cadre=step(.91,max(abs(u.x*2.-1.),abs(u.y*2.-1.)))+step(abs(u.x-.5),.018)+step(abs(u.y-.5),.018);
+gl_FragColor=vec4(mix(c,vec3(.25,.14,.07),min(1.,cadre)),1.);}`});
+const vitre=vitrage(0),vitreN=vitrage(1),nuits=[lum('#1b2a55'),lum('#2b3a7a')];
+scene.traverse(o=>{if(o.material===fen)o.material=vitre;else if(nuits.includes(o.material))o.material=vitreN});
+/* 4. Visages plus doux : grands yeux, joues, sourire, vrais cheveux */
+const bleu=std('#4f7fa3',.08,null,0),blancOeil=std('#f8f5f0',.2,null,0),bouche=std('#b0504a',.5,null,0),joue=new T.MeshBasicMaterial({color:'#e8776f',transparent:true,opacity:.3,depthWrite:false});
+for(const r of[papaNoe,...troupe,...caches,...flaneurs.map(q=>q.r)]){const barbu=r===papaNoe,t=r.tete;
+[...t.children].forEach(o=>{if(o.isInstancedMesh||[oeil,iris,noirO,eclat,levre,nezR].includes(o.material))t.remove(o)});
+for(const c of[-1,1]){rond(.036,blancOeil,c*.068,.232,.158,t,1,1.05,.7);rond(.025,bleu,c*.068,.232,.176,t,1,1.05,.5);rond(.013,noirO,c*.068,.232,.187,t,1,1,.4);rond(.007,eclat,c*.068+.009,.243,.194,t);rond(.036,joue,c*.112,.163,.155,t,1,.7,.35);if(barbu)mesh(new T.TorusGeometry(.046,.0045,8,28),dore,c*.07,.228,.202,t)}
+rond(.026,barbu?nezR:chairR,0,.176,.196,t,1,.9,.9);
+if(barbu)box(.048,.005,.005,dore,0,.236,.205,t);else{mesh(new T.TorusGeometry(.042,.008,8,24,2.4),bouche,0,.142,.17,t).rotation.z=Math.PI+.37;mesh(new T.SphereGeometry(.2,32,16,0,6.2832,0,1.15),poil,0,.232,-.022,t).rotation.x=-.45;t.scale.multiplyScalar(1.08)}
+r.paup.forEach((m,i)=>{m.position.set(i?.068:-.068,.232,.158);m.scale.set(1.15,1.2,1.18)})}
+/* 5. Animations plus vivantes */
+const animer0=animer;animer=(r,dt,pose)=>{animer0(r,dt,r.pose||pose);if(!(dt>0))return;const t=temps2+r.d,s=Math.sin(t*1.7);r.buste.scale.set(1+s*.012,1,1+s*.022);r.buste.rotation.z+=Math.sin(t*.8)*.025;r.tete.rotation.z=Math.sin(t*.6)*.07;if(Math.hypot(r.vx,r.vz)<.05)r.bassin.position.x+=Math.sin(t*.55)*.002};
+let rire=0;const dire=pn.userData.act;pn.userData.act=()=>{rire=1.8;dire()};
+const noel0=vivreNoel;vivreNoel=dt=>{if(cam.position.x<150){lueurs.forEach((q,i)=>q.opacity=.5+.09*Math.sin(temps2*2.3+i*2.1));return}noel0(dt);if(rire>0){rire-=dt;papaNoe.ventre.position.y=.08+Math.abs(Math.sin(rire*14))*.035;papaNoe.tete.rotation.x=-.22*Math.sin(Math.min(1,Math.max(0,rire))*1.57)}};
+/* 6. Lutins retrouvables, puis la fête quand les 5 sont trouvés */
+const placer=(r,x,z,a)=>{r.root.position.set(x,0,z);r.root.rotation.y=a;r.px=x;r.pz=z;r.vx=r.vz=0;r.pieds.forEach((q,i)=>{q.x=x+Math.cos(a)*(i?.1:-.1);q.z=z-Math.sin(a)*(i?.1:-.1);q.t=1})};
+for(const r of caches){const p=r.root.position;if(p.x===-9)placer(r,-19.5,-8,1.2);else if(p.x===6.5)placer(r,6.5,-19,0)}
+let danse=false;
+const fiesta=()=>{danse=true;caches.forEach((r,i)=>{scene.add(r.root);r.angle=i*1.2566+.2;placer(r,Math.sin(r.angle)*5,Math.cos(r.angle)*5,r.angle)});
+titre('Tous les lutins sont retrouvés !');filmer([[0,3,15],[10,4.5,10],[0,2,13]],[[0,3,0],[0,4.5,0],[0,3,0]],10,null,true);
+for(let i=0;i<16;i++)setTimeout(()=>gerbe(new T.Vector3((R()-.5)*16,6+R()*5,(R()-.5)*8)),300+i*550);
+setTimeout(()=>montre(`<h2>Bravo !</h2><p>Toute la bande du Père Noé est réunie. Joyeux Noël, famille ${FAMILLE} !</p>`),10400)};
+for(const r of caches){const act=r.root.userData.act;r.root.userData.act=()=>{act();if(trouves===5){$('dlg').close();setTimeout(fiesta,60)}}}
+const peuple0=peuple;peuple=dt=>{if(danse)caches.forEach((r,i)=>{const t=temps2*5+i*1.3;r.root.position.y=Math.abs(Math.sin(t))*.4;r.root.rotation.y=r.angle+Math.sin(t*.5)*.8;r.pose=[[-2.7+Math.sin(t)*.35,0,-.55,-.3,0],[-2.7-Math.sin(t)*.35,0,.55,-.3,0]]});peuple0(dt);flaneurs.forEach(({r,E})=>r.root.position.y=E.pres?Math.abs(Math.sin(temps2*6))*.08:0)};
+/* 7. Un trésor personnel sous le sapin de chacun */
+const sous=MEMBRES.map(()=>groupe(-1.85,.05,-2.15,chez)),S=i=>sous[i%sous.length],c=x=>mat(x),R2=1.5708;
+const metal=std('#e8b93c',.25,null,0);metal.metalness=.75;const verre=new T.MeshStandardMaterial({color:'#d6ecff',transparent:true,opacity:.28,roughness:.05,depthWrite:false});
+let q=S(0);box(.52,.07,.38,c('#5a2d16'),0,.035,0,q);box(.52,.36,.04,c('#7a1f2b'),0,.2,-.22,q).rotation.x=-.25;for(let i=0;i<12;i++)rond(.04,c(i%3?'#4a2412':'#d9b088'),-.17+(i%4)*.113,.085,-.1+(i/4|0)*.1,q,1,.65,1);box(.26,.04,.14,c('#6b3a1e'),.44,.025,.14,q).rotation.y=-.4;
+q=S(1);box(.62,.13,.3,c('#b3202a'),0,.15,0,q);box(.3,.13,.27,c('#b3202a'),-.05,.27,0,q);box(.27,.085,.278,verre,-.05,.275,0,q);for(const x of[-.2,.2])for(const z of[-.16,.16]){cyl(.078,.078,.055,sombre,x,.078,z,q).rotation.x=R2;cyl(.034,.034,.06,metal,x,.078,z,q).rotation.x=R2}for(const z of[-.09,.09])rond(.028,eclat,.31,.17,z,q);q.rotation.y=.5;
+q=S(2);let h=0;[['#7a2230',.5],['#1f4a5c',.46],['#3f5a2c',.52],['#a8762c',.42],['#5a3060',.47]].forEach(([col,w],i)=>{const b=groupe(0,h,0,q);b.rotation.y=(i%2?-1:1)*.13;box(w,.078,.32,c(col),0,.04,0,b);box(w-.04,.056,.328,c('#f4ead2'),.025,.04,0,b);box(.03,.08,.324,metal,-w/2+.07,.04,0,b);h+=.08});
+const cv9=document.createElement('canvas');cv9.width=384;cv9.height=256;const x9=cv9.getContext('2d');x9.fillStyle='#fff';x9.fillRect(0,0,384,256);x9.fillStyle='#8fd0f0';x9.fillRect(14,14,356,150);x9.fillStyle='#1f7fb0';x9.fillRect(14,150,356,60);x9.fillStyle='#f4d79a';x9.fillRect(14,206,356,36);x9.fillStyle='#ffd23f';x9.beginPath();x9.arc(300,66,30,0,7);x9.fill();x9.fillStyle='#8c2f24';x9.font='italic 34px Georgia';x9.fillText('Bons baisers !',40,62);
+mesh(new T.PlaneGeometry(.45,.3),new T.MeshBasicMaterial({map:new T.CanvasTexture(cv9),side:T.DoubleSide}),.48,.16,.1,q).rotation.set(-.2,-.3,0);
+q=S(3);box(.36,.06,.2,bois,0,.03,0,q);box(.07,.3,.012,c('#1f4a9c'),-.055,.38,0,q).rotation.z=.3;box(.07,.3,.012,c('#b3202a'),.055,.38,0,q).rotation.z=-.3;cyl(.14,.14,.035,metal,0,.2,0,q).rotation.x=R2;mesh(new T.TorusGeometry(.14,.016,8,32),metal,0,.2,.02,q);for(let i=0;i<5;i++)mesh(new T.ConeGeometry(.024,.075,3),blancOeil,Math.sin(i*1.2566)*.048,.2+Math.cos(i*1.2566)*.048,.022,q).rotation.z=-i*1.2566;rond(.032,blancOeil,0,.2,.018,q,1,1,.3);
+q=S(4);cyl(.19,.22,.11,c('#7a1f2b'),0,.055,0,q);mesh(new T.ConeGeometry(.09,.22,12),vert,0,.23,0,q);rond(.022,metal,0,.35,0,q);for(let i=0;i<22;i++)rond(.008,eclat,(R()-.5)*.26,.14+R()*.26,(R()-.5)*.26,q);rond(.21,verre,0,.29,0,q);
+q=S(5);const ivoire=c('#f3ead6');cyl(.055,.055,.38,ivoire,0,.075,0,q).rotation.z=R2;for(const x of[-.2,.2])for(const z of[-.048,.048])rond(.068,ivoire,x,.075,z,q);for(const x of[-.05,.05])mesh(new T.TorusGeometry(.048,.018,8,20),c('#c1121f'),x,.14,0,q).rotation.y=x>0?.5:-.5;rond(.095,c('#2f8a5a'),.38,.095,.18,q);
+const legendes=['Les chocolats de Mamie, à ne pas cacher !','La petite voiture de Papi.','Une carte postale et de beaux livres.','La médaille du marathon de Papa.','La boule à neige de Lina.','Le bel os d’Aspen.'];
+sous.forEach(g=>{g.scale.setScalar(1.3);fusion(g);agir(g,()=>montre(`<p>${legendes[maison]||''}</p>`))});
+const vivant0=vivant;vivant=dt=>{vivant0(dt);sous.forEach((g,j)=>g.visible=j===maison)};vivant(0);
+/* 8. Volume de la musique et boutons en bois, comme les panneaux du village */
+$('son').insertAdjacentHTML('afterend','<label class="p">🔉 <input type="range" id="volume" min="0" max="1" step="0.05" aria-label="Volume de la musique" style="width:90px;margin:0;padding:0;vertical-align:middle"></label>');
+const vo=$('volume');let niveau=.35;try{const n=localStorage.getItem('volume');if(n!==null)niveau=+n}catch{}vo.value=musique.volume=niveau;vo.oninput=()=>{musique.volume=+vo.value;try{localStorage.setItem('volume',vo.value)}catch{}};vo.onchange=()=>vo.blur();
+document.head.insertAdjacentHTML('beforeend',`<style>button,.p{font:italic 700 1.05rem Georgia,serif;color:#fff3d6;background:repeating-linear-gradient(90deg,#0000 0 17px,#00000022 17px 18px),linear-gradient(#b07240,#73401f);border:2px solid #4a2712;border-radius:9px;box-shadow:inset 0 0 0 1px #f0cf8c,0 5px 10px #0007;text-shadow:0 2px 2px #2a1406;position:relative}
+button::after,.p:not(:empty)::after{content:'';position:absolute;left:5px;right:8px;top:-6px;height:9px;border-radius:12px 18px 9px 14px;background:#fbfdff;box-shadow:0 2px 3px #0003}
+button::before{content:'';position:absolute;right:-4px;top:-6px;width:9px;height:9px;border-radius:50%;background:#c1121f;box-shadow:-8px 1px 0 #c1121f,-3px -6px 0 1px #2f6b43;z-index:1}
+#joy{background:radial-gradient(#b0724099,#4a2712cc);border:4px solid #4a2712;box-shadow:inset 0 0 0 2px #f0cf8c,0 6px 18px #000a}#joy i{background:radial-gradient(circle at 35% 30%,#ff7b7b,#a3121f);border:3px solid #fbfdff}
+dialog{border:9px solid #73401f;border-radius:14px;box-shadow:0 0 0 2px #f0cf8c,0 18px 50px #000a}</style>`);
+/* 9. Optimisation : on ne dessine que le dehors ou le dedans */
+[...flammes,...flam2].forEach(o=>scene.remove(o));
+if(comp)comp.renderTarget1.samples=comp.renderTarget2.samples=2;
+let zones;const ambiance0=ambiance;ambiance=i=>{ambiance0(i);if(!zones){scene.updateMatrixWorld();zones=[[],[]];const b=new T.Box3();for(const o of scene.children){if(o.isLight||o.isCamera||o===douilles)continue;b.setFromObject(o);if(b.isEmpty())continue;if(b.min.x>150)zones[1].push(o);else if(b.max.x<150)zones[0].push(o)}}zones[0].forEach(o=>o.visible=!i);zones[1].forEach(o=>o.visible=!!i)};
+/* 10. Journal */
+$('maj').onclick=()=>{$('maj').blur();montre(NOTES.replace('<details open>','<details>').replace('</h2>','</h2><details open><summary>v9.0 · Chacun chez soi</summary><ul><li>Correction de la porte qui montrait toujours chez Mamie</li><li>Correction de deux lutins introuvables</li><li>Ajout d’un trésor sous le sapin de chacun</li><li>Ajout de la fête des lutins</li><li>Ajout du réglage du volume</li><li>Ajout de vitres avec profondeur</li><li>Amélioration des visages, des portes, des boutons et de la fluidité</li></ul></details>'))};
+})();
+
 const horloge=new T.Clock();let marche=0;
 ren.setAnimationLoop(()=>{const dt=Math.min(horloge.getDelta(),.05);marcher(dt);
 for(let i=0;i<N;i++){pos[i*3+1]-=dt*(1+i%5*.2);pos[i*3]+=dt*(.25+Math.sin(temps2*.6+i)*.45);if(pos[i*3]>40)pos[i*3]-=80;if(pos[i*3+1]<0)pos[i*3+1]=25}flg.attributes.position.needsUpdate=true;
